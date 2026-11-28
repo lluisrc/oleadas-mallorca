@@ -63,7 +63,9 @@ const floorHour = (ms) => Math.floor(ms / HOUR_MS) * HOUR_MS;
 /** Acumula, sin redondear, llegadas/salidas/pasajeros por hora programada y presión por hora desplazada. */
 function accumulate(flights, startMs, count, ctx) {
   const { config } = ctx;
-  const acc = Array.from({ length: count }, () => ({ llegadas: 0, salidas: 0, pasajeros: 0, presion: 0 }));
+  const acc = Array.from({ length: count }, () => ({
+    llegadas: 0, salidas: 0, pasajeros: 0, presion: 0, presionLlegadas: 0, presionSalidas: 0,
+  }));
   const slotOf = (ms) => Math.floor((ms - startMs) / HOUR_MS);
   for (const f of flights) {
     const isArr = f.direction === 'arr';
@@ -75,7 +77,10 @@ function accumulate(flights, startMs, count, ctx) {
     }
     const shiftMin = isArr ? config.arrivalShiftMin : config.departureShiftMin;
     const road = acc[slotOf(f.timeMs + shiftMin * 60e3)];
-    if (road) road.presion += pax;
+    if (road) {
+      road.presion += pax;
+      road[isArr ? 'presionLlegadas' : 'presionSalidas'] += pax;
+    }
   }
   return acc;
 }
@@ -106,19 +111,28 @@ export function buildSlots(flights, startMs, count, ctx) {
       salidas: Math.round(a.salidas),
       pasajeros: Math.round(a.pasajeros),
       presion: Math.round(a.presion),
+      presionLlegadas: Math.round(a.presionLlegadas),
+      presionSalidas: Math.round(a.presionSalidas),
       nivel: ctx.thresholds ? levelFor(a.presion, ctx.thresholds) : 'verde',
     };
   });
 }
 
-/** Umbrales ámbar/rojo: percentiles de la presión horaria de todo un año del perfil. */
-export function computeThresholds(profile, year, ctx) {
+/** Presión horaria (sin redondear) de todo un año del perfil: [{ startMs, presion }]. */
+function yearSeries(profile, year, ctx) {
   const { config } = ctx;
   // El 1 de enero, Madrid siempre está en UTC+1.
   const startMs = Date.parse(`${year}-01-01T00:00:00+01:00`);
   const endMs = Date.parse(`${year + 1}-01-01T00:00:00+01:00`);
   const flights = profileToFlights(profile, startMs - 3 * HOUR_MS, endMs + 3 * HOUR_MS, config.timeZone);
-  const presiones = accumulate(flights, startMs, (endMs - startMs) / HOUR_MS, ctx).map((a) => a.presion);
+  return accumulate(flights, startMs, (endMs - startMs) / HOUR_MS, ctx)
+    .map((a, i) => ({ startMs: startMs + i * HOUR_MS, presion: a.presion }));
+}
+
+/** Umbrales ámbar/rojo: percentiles de la presión horaria de todo un año del perfil. */
+export function computeThresholds(profile, year, ctx) {
+  const { config } = ctx;
+  const presiones = yearSeries(profile, year, ctx).map((x) => x.presion);
   return {
     ambar: percentile(presiones, config.thresholds.ambar),
     rojo: percentile(presiones, config.thresholds.rojo),
@@ -169,4 +183,29 @@ export function buildZonas({ horaMs, profile, zones, ctx }) {
   const flights = profileToFlights(profile, startMs - 3 * HOUR_MS, startMs + 4 * HOUR_MS, ctx.config.timeZone);
   const [slot] = buildSlots(flights, startMs, 1, ctx);
   return zones.map((z) => ({ ...z, nivel: slot.nivel }));
+}
+
+/** Media de la presión por mes y hora local de un año del perfil (para el mapa de calor). */
+export function buildAnual(profile, year, ctx) {
+  const { config, thresholds } = ctx;
+  const sums = Array.from({ length: 12 }, () => Array.from({ length: 24 }, () => ({ total: 0, n: 0 })));
+  for (const { startMs, presion } of yearSeries(profile, year, ctx)) {
+    const { month, hour } = localParts(startMs, config.timeZone);
+    const cell = sums[month - 1][hour];
+    cell.total += presion;
+    cell.n += 1;
+  }
+  return {
+    meses: sums.map((horas, i) => ({
+      month: i + 1,
+      horas: horas.map(({ total, n }, hour) => {
+        const media = n ? total / n : 0;
+        return {
+          hora: `${String(hour).padStart(2, '0')}:00`,
+          presion: Math.round(media),
+          nivel: levelFor(media, thresholds),
+        };
+      }),
+    })),
+  };
 }

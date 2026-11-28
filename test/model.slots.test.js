@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { buildSlots, percentile, levelFor, buildAviso, buildToday, buildZonas, computeThresholds } from '../src/model.js';
+import { buildSlots, percentile, levelFor, buildAviso, buildToday, buildZonas, computeThresholds, buildAnual } from '../src/model.js';
 import { config } from '../src/config.js';
 const seats = {}; const ctx = { seats, config, thresholds: { ambar: 1000, rojo: 3000 } };
 const H = 3600e3; const s0 = Date.parse('2026-08-15T08:00:00Z'); // 10:00 local
@@ -52,4 +52,19 @@ test('buildZonas: las zonas A comparten el nivel de la franja', () => {
   const zones = [{ id:'pmi', nombre:'Aeropuerto', tipo:'A', etiqueta:'estimación basada en vuelos', geometry:null }];
   const z = buildZonas({ horaMs: s0, profile: flat, zones, ctx: { ...ctx, thresholds:{ ambar:0, rojo:1e9 } } });
   assert.equal(z[0].nivel, 'ambar'); assert.equal(z[0].etiqueta, 'estimación basada en vuelos');
+});
+
+test('presión separada por sentido', () => {
+  const sl = buildSlots([{ timeMs: s0 + 5*60e3, direction:'arr' }, { timeMs: s0 + 2.5*H, direction:'dep' }], s0, 1, ctx);
+  assert.equal(sl[0].presionLlegadas, 153); assert.equal(sl[0].presionSalidas, 153); assert.equal(sl[0].presion, 306);
+});
+test('la suma por sentido difiere como mucho en 1 de la presión total', () => {
+  const sl = buildSlots([{ timeMs: s0, direction:'arr', weight:0.3 }, { timeMs: s0 + 2.5*H, direction:'dep', weight:0.3 }], s0 - H, 3, ctx);
+  for (const s of sl) assert.ok(Math.abs(s.presionLlegadas + s.presionSalidas - s.presion) <= 1);
+});
+test('buildAnual: 12 meses × 24 horas, sin NaN, incluido el cambio de hora', () => {
+  const a = buildAnual(flat, 2026, { seats, config, thresholds: { ambar: 0, rojo: 1e9 } });
+  assert.equal(a.meses.length, 12);
+  for (const m of a.meses) { assert.equal(m.horas.length, 24); for (const c of m.horas) { assert.ok(Number.isFinite(c.presion)); assert.equal(c.nivel, 'ambar'); } }
+  assert.equal(a.meses[2].horas[2].hora, '02:00');
 });
