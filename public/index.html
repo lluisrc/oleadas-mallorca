@@ -15,14 +15,15 @@
   <header class="barra">
     <div class="barra-interior">
       <h1 class="marca">Oleadas <span class="marca-isla">Mallorca</span></h1>
-      <nav class="pestanas" aria-label="Vistas">
-        <button class="pestana activa" aria-current="page">Hoy</button>
-        <button class="pestana" disabled title="Próximamente">Año <small>próximamente</small></button>
+      <nav class="pestanas" role="tablist" aria-label="Vistas">
+        <button class="pestana activa" role="tab" id="tab-hoy" aria-controls="vista-hoy" aria-selected="true" data-vista="hoy">Hoy</button>
+        <button class="pestana" role="tab" id="tab-ano" aria-controls="vista-ano" aria-selected="false" data-vista="ano">Año</button>
       </nav>
     </div>
   </header>
 
   <main class="contenido">
+   <div id="vista-hoy" role="tabpanel" aria-labelledby="tab-hoy">
     <section class="panel" aria-live="polite" aria-label="Aviso de las próximas 24 horas">
       <p id="aviso" class="panel-texto">Cargando previsión…</p>
     </section>
@@ -50,6 +51,31 @@
         <div id="mapa" class="mapa" role="region" aria-label="Mapa de Mallorca con el aeropuerto, la Ma-19 y la Vía de Cintura"></div>
       </section>
     </div>
+   </div>
+
+   <div id="vista-ano" role="tabpanel" aria-labelledby="tab-ano" hidden>
+    <section class="bloque bloque-evolucion" aria-labelledby="titulo-evolucion">
+      <h2 id="titulo-evolucion" class="titulo-grande">Cómo ha crecido el aeropuerto de Palma, 2019–2026</h2>
+      <ul class="destacados" id="destacados" aria-label="Cifras destacadas"></ul>
+      <div class="grafico-caja grafico-evolucion"><canvas id="grafico-evolucion" aria-label="Pasajeros mensuales del aeropuerto de Palma de 2019 a 2026"></canvas></div>
+      <p class="nota" id="nota-evolucion">Pasajeros al mes en el aeropuerto de Palma (llegadas + salidas). 2026: datos provisionales de AENA, en línea discontinua.</p>
+    </section>
+
+    <div class="rejilla rejilla-ano">
+      <section class="bloque" aria-labelledby="titulo-temporadas">
+        <h2 id="titulo-temporadas">Cada verano empieza antes y acaba más tarde</h2>
+        <p class="ayuda">Pasajeros al mes, un año por línea. De 2019 a 2026, abril y octubre crecen más del 20 %; julio y agosto, un 12 %.</p>
+        <div class="grafico-caja"><canvas id="grafico-temporadas" aria-label="Pasajeros por mes, una línea por año"></canvas></div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-calor">
+        <h2 id="titulo-calor">Cuándo se carga la carretera: mes × hora</h2>
+        <p class="ayuda">Pasajeros medios en la carretera del aeropuerto a cada hora, sumando quienes van a coger un vuelo y quienes acaban de aterrizar. Perfil horario de ejemplo.</p>
+        <div class="calor-scroll"><div id="calor" class="calor" role="img" aria-label="Mapa de calor de la presión en carretera por mes y hora"></div></div>
+        <div class="calor-escala" aria-hidden="true"><span>menos</span><span class="calor-degradado"></span><span id="calor-max">más</span></div>
+      </section>
+    </div>
+   </div>
   </main>
 
   <footer class="pie">

@@ -97,3 +97,36 @@ body {
   .mapa { height: 18rem; }
   .panel { padding: 0.9rem 1rem; border-width: 4px; }
 }
+
+/* ---------- Pestaña Año ---------- */
+.titulo-grande { font-size: clamp(1.3rem, 3vw, 1.8rem); letter-spacing: -0.01em; }
+.destacados {
+  list-style: none; margin: 0.9rem 0 1rem; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 1.5rem;
+}
+.destacados li { border-left: 4px solid var(--autopista); padding: 0.1rem 0 0.1rem 0.75rem; font-size: 0.95rem; color: var(--tinta-suave); }
+.destacados li.pandemia { border-left-color: var(--rojo); }
+.destacados li.crecimiento { border-left-color: #2a9d8f; }
+.destacados strong { display: block; color: var(--tinta); font-size: 1.35rem; font-weight: 800; line-height: 1.25; }
+.grafico-evolucion { height: 22rem; }
+.nota { margin: 0.6rem 0 0; color: var(--tinta-suave); font-size: 0.85rem; }
+.rejilla-ano { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.bloque-evolucion { margin-top: 0; }
+
+.calor-scroll { overflow-x: auto; }
+.calor {
+  display: grid; grid-template-columns: 2.4rem repeat(24, minmax(0.9rem, 1fr));
+  gap: 2px; min-width: 30rem; font-size: 0.7rem; color: var(--tinta-suave);
+}
+.calor .etq-mes { align-self: center; font-weight: 600; }
+.calor .etq-hora { text-align: center; }
+.calor .celda { height: 1.15rem; border-radius: 2px; }
+.calor .celda:hover { outline: 2px solid var(--tinta); }
+.calor-escala { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; font-size: 0.8rem; color: var(--tinta-suave); }
+.calor-degradado { flex: 0 1 10rem; height: 0.6rem; border-radius: 3px; background: linear-gradient(90deg, #eef3f6, #1f4e9c); border: 1px solid var(--borde); }
+
+@media (max-width: 700px) {
+  .destacados { grid-template-columns: minmax(0, 1fr); }
+  .rejilla-ano { grid-template-columns: minmax(0, 1fr); }
+  .grafico-evolucion { height: 16rem; }
+}

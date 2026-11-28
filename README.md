@@ -23,7 +23,12 @@ Una app web (Node.js + Express, HTML y JS sin framework, Chart.js y Leaflet):
 
   Una tira de color bajo cada hora marca el nivel: verde (normal), ámbar (cargado) o rojo (muy cargado).
 - **Mapa** del aeropuerto, la Ma-19 y la Vía de Cintura, que se colorea según la hora que toques en el gráfico.
-- **Histórico real de AENA** con los pasajeros mensuales de PMI desde enero de 2019 hasta octubre de 2026 (94 meses, en `data/aena-history.json`), disponible en la API `GET /api/historico`.
+- **Pestaña Año** con el **histórico real de AENA**: los pasajeros mensuales de PMI desde enero de 2019 hasta octubre de 2026 (94 meses, en `data/aena-history.json`). Tiene tres piezas:
+  - **evolución 2019–2026**, con el récord (4,81 M en agosto de 2026), el desplome de la pandemia (−99,6 % en abril de 2020) y el crecimiento frente a 2019 (+16 %);
+  - **temporadas comparadas**, una línea por año: abril y octubre crecen más del 20 % desde 2019, frente al 12 % de julio y agosto, así que el verano empieza antes y acaba más tarde;
+  - **mapa de calor mes × hora**, que muestra cuándo se carga la carretera del aeropuerto a lo largo del año.
+
+  Se abre directamente con `http://localhost:3000/#ano`.
 
 Cómo calcula el nivel:
 
@@ -41,7 +46,7 @@ Cómo calcula el nivel:
 - **Vuelos hora a hora:** son un **perfil de ejemplo sintético**, una forma diaria típica escalada con los pasajeros reales de cada mes de AENA. No son vuelos reales, y la web lo indica en el pie de página. El cliente para vuelos programados reales (AeroDataBox) y el histórico de OpenSky están previstos, pero sin conectar, porque necesitan claves.
 - **Pasajeros mensuales:** son **reales** (AENA, informes mensuales oficiales). Los de 2019–2025 son definitivos y los de 2026, provisionales.
 - **Desfases y ocupación** (45 min, 2 h y 85 %): son estimaciones. Todavía no se han contrastado con los aforos de tráfico del Consell.
-- **Pestaña "Año"** (gráfica de evolución 2019–2026, temporadas y mapa de calor): **en construcción**. Los datos y la API ya existen (`/api/historico` y `/api/anual`), pero falta la interfaz.
+- **Mapa de calor de la pestaña Año:** usa el perfil horario de ejemplo, escalado con los pasajeros reales de cada mes. La gráfica de evolución y la de temporadas usan solo datos reales.
 - **Capa del resto de la isla** (Alcúdia, Calvià…): no implementada.
 
 ## 6. Cómo probarlo
@@ -61,7 +66,13 @@ Para ejecutar las pruebas (37):
 npm test
 ```
 
-Captura de la vista Hoy: `docs/capturas/vista-hoy.jpg` (arriba).
+### Capturas
+
+Vista Hoy (arriba del todo) y pestaña Año:
+
+![Pestaña Año: evolución 2019–2026](docs/capturas/vista-ano-evolucion.jpg)
+
+![Pestaña Año: temporadas y mapa de calor](docs/capturas/vista-ano-temporadas-calor.jpg)
 
 ## Estructura
 
