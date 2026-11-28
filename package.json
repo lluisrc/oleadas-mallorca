@@ -1,0 +1,21 @@
+{
+  "name": "oleadas-mallorca",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Oleadas turísticas en Mallorca: presión de llegadas y salidas de PMI para residentes",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "build:profile": "node scripts/build-sample-profile.js"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.22.3",
+    "leaflet": "^1.9.4"
+  }
+}
