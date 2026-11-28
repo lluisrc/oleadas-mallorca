@@ -4,20 +4,54 @@
     "nombre": "Aeropuerto y accesos",
     "tipo": "A",
     "etiqueta": "estimación basada en vuelos",
-    "geometry": { "type": "Polygon", "coordinates": [[[2.71, 39.54], [2.76, 39.54], [2.76, 39.565], [2.71, 39.565], [2.71, 39.54]]] }
+    "peso": 1,
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [2.71, 39.54],
+          [2.76, 39.54],
+          [2.76, 39.565],
+          [2.71, 39.565],
+          [2.71, 39.54]
+        ]
+      ]
+    }
   },
   {
     "id": "ma19",
     "nombre": "Ma-19 Palma–Aeropuerto–s'Arenal",
     "tipo": "A",
     "etiqueta": "estimación basada en vuelos",
-    "geometry": { "type": "LineString", "coordinates": [[2.655, 39.567], [2.69, 39.552], [2.72, 39.548], [2.745, 39.53], [2.762, 39.513]] }
+    "peso": 0.9,
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [
+        [2.655, 39.567],
+        [2.69, 39.552],
+        [2.72, 39.548],
+        [2.745, 39.53],
+        [2.762, 39.513]
+      ]
+    }
   },
   {
     "id": "ma20",
     "nombre": "Ma-20 Vía de Cintura",
     "tipo": "A",
     "etiqueta": "estimación basada en vuelos",
-    "geometry": { "type": "LineString", "coordinates": [[2.625, 39.552], [2.618, 39.575], [2.635, 39.598], [2.665, 39.606], [2.695, 39.592], [2.703, 39.57], [2.69, 39.552]] }
+    "peso": 0.6,
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [
+        [2.625, 39.552],
+        [2.618, 39.575],
+        [2.635, 39.598],
+        [2.665, 39.606],
+        [2.695, 39.592],
+        [2.703, 39.57],
+        [2.69, 39.552]
+      ]
+    }
   }
 ]

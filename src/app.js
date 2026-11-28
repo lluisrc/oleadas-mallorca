@@ -46,6 +46,7 @@ export function createApp({ profile, seats, zones, history, config, thresholds, 
 
   app.use('/vendor/leaflet', express.static(root('node_modules/leaflet/dist')));
   app.use('/vendor/chart.js', express.static(root('node_modules/chart.js/dist')));
+  app.use('/vendor/leaflet.heat', express.static(root('node_modules/leaflet.heat/dist')));
   app.get('/data/mallorca.geojson', (_req, res) => res.sendFile(root('data/mallorca.geojson')));
   app.use(express.static(root('public')));
   return app;

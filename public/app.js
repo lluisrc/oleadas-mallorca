@@ -27,6 +27,17 @@
   }
 
   // ---------- Mapa ----------
+  // Vista satélite (Esri World Imagery) con las carreteras y los nombres encima.
+  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
+  function capasSatelite(m) {
+    const satelite = L.tileLayer(`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, {
+      maxZoom: 18, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics',
+    }).addTo(m);
+    L.tileLayer(`${ESRI}/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 18, opacity: 0.7 }).addTo(m);
+    L.tileLayer(`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 18 }).addTo(m);
+    return satelite;
+  }
+
   function crearMapa(contorno) {
     mapa = L.map('mapa', { scrollWheelZoom: false, attributionControl: true }).setView([39.6, 2.9], 9);
     // El contorno simplificado de la isla solo hace falta sin conexión: se quita con la
@@ -35,9 +46,7 @@
       style: { color: '#7f97a8', weight: 1.5, fillColor: '#f6f1e4', fillOpacity: 1 },
       interactive: false,
     }).addTo(mapa);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18, opacity: 0.6, attribution: '© OpenStreetMap',
-    }).once('tileload', () => capaContorno.remove()).addTo(mapa);
+    capasSatelite(mapa).once('tileload', () => capaContorno.remove());
   }
 
   function pintarZonas(zonas) {
@@ -336,7 +345,7 @@
       partes.push(`<span class="etq-mes">${MESES[m.month - 1]}</span>`);
       for (const h of m.horas) {
         const titulo = `${MESES_LARGOS[m.month - 1]} ${h.hora} · ~${fmt.format(h.presion)} pasajeros en la carretera · ${NIVEL_TEXTO[h.nivel]}`;
-        partes.push(`<span class="celda" style="background:${colorCalor(max ? h.presion / max : 0)}" title="${titulo}"></span>`);
+        partes.push(`<span class="celda" data-mes="${m.month}" data-hora="${Number(h.hora.slice(0, 2))}" style="background:${colorCalor(max ? h.presion / max : 0)}" title="${titulo}"></span>`);
       }
     }
     $('calor').innerHTML = partes.join('');
@@ -352,11 +361,133 @@
       crearEvolucion(historico.meses);
       crearTemporadas(historico.meses);
       pintarCalor(anual);
+      await crearMapaCalor(anual);
     } catch (err) {
       console.error(err);
       anoCargado = false;
       $('destacados').innerHTML = '<li>No se pudo cargar el histórico. Comprueba que el servidor está en marcha y recarga la página.</li>';
     }
+  }
+
+  // ================= Mapa de calor sobre satélite (pestaña Año) =================
+  const GRADIENTE_CALOR = { 0.15: '#2c7bb6', 0.35: '#00a6ca', 0.55: '#ffffbf', 0.75: '#fdae61', 1: '#d7191c' };
+  const PASO_LINEA = 0.0012; // grados entre puntos muestreados a lo largo de una vía
+  const PASO_AREA = 0.006;   // grados entre puntos dentro de una zona (aeropuerto)
+  let mapaCalor = null;
+  let capaCalor = null;
+  let datosAnual = null;
+  let zonasCalor = [];
+  let maxAnual = 1;
+  const seleccionCalor = { month: 8, hour: 10 };
+  let reproduccion = null;
+
+  // Puntos (lat, lng) repartidos por la geometría de una zona.
+  function muestrearZona(geometry) {
+    if (geometry.type === 'LineString') {
+      const puntos = [];
+      const c = geometry.coordinates;
+      for (let i = 0; i < c.length - 1; i++) {
+        const [x1, y1] = c[i];
+        const [x2, y2] = c[i + 1];
+        const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / PASO_LINEA));
+        for (let k = 0; k < n; k++) puntos.push([y1 + ((y2 - y1) * k) / n, x1 + ((x2 - x1) * k) / n]);
+      }
+      const [xf, yf] = c.at(-1);
+      puntos.push([yf, xf]);
+      return puntos;
+    }
+    if (geometry.type === 'Polygon') {
+      const anillo = geometry.coordinates[0];
+      const xs = anillo.map((p) => p[0]);
+      const ys = anillo.map((p) => p[1]);
+      const puntos = [];
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x += PASO_AREA) {
+        for (let y = Math.min(...ys); y <= Math.max(...ys); y += PASO_AREA) puntos.push([y, x]);
+      }
+      return puntos;
+    }
+    return [];
+  }
+
+  function celdaAnual(month, hour) {
+    return datosAnual.meses[month - 1].horas[hour];
+  }
+
+  function actualizarCalor() {
+    const { month, hour } = seleccionCalor;
+    const celda = celdaAnual(month, hour);
+    const t = celda.presion / maxAnual;
+    // Las intensidades de puntos cercanos se suman en leaflet.heat: se escalan para no saturar.
+    const puntos = zonasCalor.flatMap((z) => z.puntos.map(([lat, lng]) => [lat, lng, z.peso * t * 0.45]));
+    capaCalor.setLatLngs(puntos);
+
+    const nombre = `${MESES_LARGOS[month - 1]}, ${celda.hora}`;
+    $('calor-seleccion').textContent = nombre;
+    $('calor-mes').value = String(month);
+    $('calor-hora').value = String(hour);
+    $('calor-hora-txt').textContent = celda.hora;
+    $('calor-lectura').innerHTML =
+      `<span class="punto ${celda.nivel}"></span>${nombre}: ~${fmt.format(celda.presion)} pasajeros/hora en la carretera del aeropuerto · ${NIVEL_TEXTO[celda.nivel]}`;
+
+    document.querySelectorAll('#calor .celda.sel').forEach((c) => c.classList.remove('sel'));
+    document.querySelector(`#calor .celda[data-mes="${month}"][data-hora="${hour}"]`)?.classList.add('sel');
+  }
+
+  function seleccionar(month, hour) {
+    seleccionCalor.month = month;
+    seleccionCalor.hour = hour;
+    actualizarCalor();
+  }
+
+  function pararReproduccion() {
+    if (!reproduccion) return;
+    clearInterval(reproduccion);
+    reproduccion = null;
+    $('calor-play').textContent = '▶ Reproducir el día';
+    $('calor-play').setAttribute('aria-pressed', 'false');
+  }
+
+  function alternarReproduccion() {
+    if (reproduccion) return pararReproduccion();
+    if (seleccionCalor.hour === 23) seleccionar(seleccionCalor.month, 0);
+    $('calor-play').textContent = '⏸ Pausa';
+    $('calor-play').setAttribute('aria-pressed', 'true');
+    reproduccion = setInterval(() => {
+      if (seleccionCalor.hour >= 23) return pararReproduccion();
+      seleccionar(seleccionCalor.month, seleccionCalor.hour + 1);
+    }, 650);
+  }
+
+  async function crearMapaCalor(anual) {
+    datosAnual = anual;
+    maxAnual = Math.max(...anual.meses.flatMap((m) => m.horas.map((h) => h.presion))) || 1;
+
+    // Arranca en la hora más cargada del año: es lo que más interesa enseñar.
+    anual.meses.forEach((m) => m.horas.forEach((h, hour) => {
+      if (h.presion === maxAnual) { seleccionCalor.month = m.month; seleccionCalor.hour = hour; }
+    }));
+
+    $('calor-mes').innerHTML = MESES_LARGOS.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+    $('calor-mes').addEventListener('change', (e) => { pararReproduccion(); seleccionar(Number(e.target.value), seleccionCalor.hour); });
+    $('calor-hora').addEventListener('input', (e) => { pararReproduccion(); seleccionar(seleccionCalor.month, Number(e.target.value)); });
+    $('calor-play').addEventListener('click', alternarReproduccion);
+    $('calor').addEventListener('click', (e) => {
+      const celda = e.target.closest('.celda');
+      if (!celda) return;
+      pararReproduccion();
+      seleccionar(Number(celda.dataset.mes), Number(celda.dataset.hora));
+      $('mapa-calor').scrollIntoView({ behavior: sinMovimiento ? 'auto' : 'smooth', block: 'center' });
+    });
+
+    const zonas = await getJson(`/api/zonas?hora=${encodeURIComponent(new Date().toISOString())}`);
+    zonasCalor = zonas.map((z) => ({ peso: z.peso, puntos: muestrearZona(z.geometry) }));
+
+    mapaCalor = L.map('mapa-calor', { scrollWheelZoom: false });
+    capasSatelite(mapaCalor);
+    const limites = L.geoJSON({ type: 'FeatureCollection', features: zonas.map((z) => ({ type: 'Feature', geometry: z.geometry })) }).getBounds();
+    mapaCalor.fitBounds(limites, { padding: [30, 30] });
+    capaCalor = L.heatLayer([], { radius: 24, blur: 20, maxZoom: 14, max: 1, minOpacity: 0.2, gradient: GRADIENTE_CALOR }).addTo(mapaCalor);
+    actualizarCalor();
   }
 
   // ================= Pestañas =================
@@ -369,7 +500,7 @@
     $('vista-hoy').hidden = vista !== 'hoy';
     $('vista-ano').hidden = vista !== 'ano';
     history.replaceState(null, '', vista === 'ano' ? '#ano' : location.pathname);
-    if (vista === 'ano') cargarAno();
+    if (vista === 'ano') { cargarAno(); mapaCalor?.invalidateSize(); } else { pararReproduccion(); }
     if (vista === 'hoy' && mapa) {
       // Si el mapa se creó estando oculto, hay que recalcular su tamaño y su encuadre.
       mapa.invalidateSize();

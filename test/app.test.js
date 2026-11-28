@@ -25,6 +25,7 @@ for (const q of ['', '?hora=', '?hora=mañana', '?hora=1', '?hora=2026', '?hora=
 test('librerías servidas en local', async () => {
   assert.equal((await fetch(`${base}/vendor/leaflet/leaflet.js`)).status, 200);
   assert.equal((await fetch(`${base}/vendor/chart.js/chart.umd.js`)).status, 200);
+  assert.equal((await fetch(`${base}/vendor/leaflet.heat/leaflet-heat.js`)).status, 200);
 });
 
 test('GET /api/historico', async () => {
@@ -34,4 +35,9 @@ test('GET /api/historico', async () => {
 test('GET /api/anual', async () => {
   const b = await (await fetch(`${base}/api/anual`)).json();
   assert.equal(b.meses.length, 12); assert.equal(b.meses[0].horas.length, 24); assert.equal(b.fuente, 'perfil de ejemplo');
+});
+
+test('las zonas A traen su peso para el mapa de calor (0–1)', async () => {
+  const b = await (await fetch(`${base}/api/zonas?hora=2026-08-15T10:00:00Z`)).json();
+  assert.ok(b.every(z => typeof z.peso === 'number' && z.peso > 0 && z.peso <= 1));
 });

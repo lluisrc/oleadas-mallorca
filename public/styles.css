@@ -130,3 +130,24 @@ body {
   .rejilla-ano { grid-template-columns: minmax(0, 1fr); }
   .grafico-evolucion { height: 16rem; }
 }
+
+/* ---------- Mapa de calor sobre satélite ---------- */
+.bloque-mapa-calor { margin-top: 1.25rem; }
+.mapa-calor { height: 30rem; background: #1c2a24; }
+.mapa-calor-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-bottom: 0.75rem; font-weight: 600; }
+.mapa-calor-controles select { font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--borde); border-radius: 0.3rem; margin-left: 0.35rem; }
+.control-hora { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 16rem; }
+.control-hora input { flex: 1; accent-color: var(--autopista); }
+.control-hora output { font-family: 'Overpass Mono', ui-monospace, monospace; min-width: 3.2rem; }
+.boton {
+  font: inherit; font-weight: 700; color: var(--blanco); background: var(--autopista);
+  border: 0; border-radius: 0.4rem; padding: 0.45rem 1rem; cursor: pointer;
+}
+.boton[aria-pressed="true"] { background: var(--tinta); }
+.lectura { font-size: 0.95rem; color: var(--tinta); }
+.calor .celda { cursor: pointer; }
+.calor .celda.sel { outline: 2px solid var(--rojo); outline-offset: 1px; }
+
+@media (max-width: 700px) {
+  .mapa-calor { height: 22rem; }
+}

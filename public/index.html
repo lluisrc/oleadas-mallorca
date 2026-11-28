@@ -73,8 +73,21 @@
         <p class="ayuda">Pasajeros medios en la carretera del aeropuerto a cada hora, sumando quienes van a coger un vuelo y quienes acaban de aterrizar. Perfil horario de ejemplo.</p>
         <div class="calor-scroll"><div id="calor" class="calor" role="img" aria-label="Mapa de calor de la presión en carretera por mes y hora"></div></div>
         <div class="calor-escala" aria-hidden="true"><span>menos</span><span class="calor-degradado"></span><span id="calor-max">más</span></div>
+        <p class="nota">Toca una casilla para verla sobre el mapa.</p>
       </section>
     </div>
+
+    <section class="bloque bloque-mapa-calor" aria-labelledby="titulo-mapa-calor">
+      <h2 id="titulo-mapa-calor" class="titulo-grande">El calor sobre el mapa: <span id="calor-seleccion">—</span></h2>
+      <p class="ayuda">Pasajeros en la carretera del aeropuerto, la Ma-19 y la Vía de Cintura, sobre la vista satélite. Elige mes y hora, o reproduce el día entero hora a hora. Estimación con el perfil horario de ejemplo.</p>
+      <div class="mapa-calor-controles">
+        <label>Mes <select id="calor-mes"></select></label>
+        <label class="control-hora">Hora <input type="range" id="calor-hora" min="0" max="23" step="1"> <output id="calor-hora-txt" for="calor-hora">--:--</output></label>
+        <button id="calor-play" class="boton" type="button" aria-pressed="false">▶ Reproducir el día</button>
+      </div>
+      <div id="mapa-calor" class="mapa mapa-calor" role="region" aria-label="Mapa satélite con el calor de pasajeros en las vías del aeropuerto"></div>
+      <p class="nota lectura" id="calor-lectura"></p>
+    </section>
    </div>
   </main>
 
@@ -84,6 +97,7 @@
   </footer>
 
   <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/vendor/leaflet.heat/leaflet-heat.js"></script>
   <script src="/vendor/chart.js/chart.umd.js"></script>
   <script src="/app.js"></script>
 </body>
