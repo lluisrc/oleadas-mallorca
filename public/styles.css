@@ -79,6 +79,11 @@ body {
 .punto.verde { background: var(--verde); }
 .punto.ambar { background: var(--ambar); }
 .punto.rojo { background: var(--rojo); }
+.cuadro { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 2px; margin-right: 0.4rem; vertical-align: -0.1rem; }
+.cuadro.salidas { background: var(--autopista); }
+.cuadro.llegadas { background: #2a9d8f; }
+.leyenda + .leyenda { margin-top: 0.35rem; }
+.leyenda-titulo { color: var(--tinta-suave); }
 
 .mapa { height: 22rem; border-radius: 0.35rem; background: #dbe7ee; }
 .leaflet-container { font-family: inherit; }

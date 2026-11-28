@@ -72,12 +72,36 @@
     }
   }
 
-  // ---------- Gráfico ----------
-  function colorBarra(slots) {
-    return (ctx) => {
-      const s = slots[ctx.dataIndex];
-      const base = COLORES[s.nivel];
-      return ctx.dataIndex === seleccion ? base : base + 'b3'; // las no seleccionadas, algo más claras
+  // ---------- Gráfico de Hoy: barras apiladas por sentido + tira de nivel ----------
+  const SENTIDOS = {
+    salidas: { label: 'Van al aeropuerto (salidas)', color: '#1f4e9c' },
+    llegadas: { label: 'Salen del aeropuerto (llegadas)', color: '#2a9d8f' },
+  };
+  const ALTO_TIRA = 6;
+
+  // Dibuja bajo el eje x una tira con el color del nivel de cada franja.
+  const tiraNivel = (slots) => ({
+    id: 'tiraNivel',
+    afterDatasetsDraw(chart) {
+      const { ctx, chartArea } = chart;
+      const barras = chart.getDatasetMeta(0).data;
+      ctx.save();
+      barras.forEach((barra, i) => {
+        ctx.fillStyle = COLORES[slots[i].nivel];
+        ctx.fillRect(barra.x - barra.width / 2, chartArea.bottom + 3, barra.width, ALTO_TIRA);
+      });
+      ctx.restore();
+    },
+  });
+
+  function datasetSentido(slots, clave, campo, conBorde) {
+    return {
+      label: SENTIDOS[clave].label,
+      data: slots.map((s) => s[campo]),
+      backgroundColor: (c) => (c.dataIndex === seleccion ? SENTIDOS[clave].color : SENTIDOS[clave].color + 'c0'),
+      borderColor: (c) => (conBorde && c.dataIndex === seleccion ? '#1b2430' : 'transparent'),
+      borderWidth: conBorde ? 2 : 0,
+      borderSkipped: false,
     };
   }
 
@@ -86,38 +110,36 @@
       type: 'bar',
       data: {
         labels: slots.map((s) => s.hora.slice(0, 2)),
-        datasets: [{
-          label: 'Pasajeros en la carretera',
-          data: slots.map((s) => s.presion),
-          backgroundColor: colorBarra(slots),
-          borderColor: (ctx) => (ctx.dataIndex === seleccion ? '#1b2430' : 'transparent'),
-          borderWidth: 2,
-          borderRadius: 3,
-        }],
+        datasets: [
+          datasetSentido(slots, 'salidas', 'presionSalidas', false),
+          datasetSentido(slots, 'llegadas', 'presionLlegadas', true),
+        ],
       },
+      plugins: [tiraNivel(slots)],
       options: {
         responsive: true,
         maintainAspectRatio: false,
         animation: sinMovimiento ? false : { duration: 500 },
+        interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: { display: false },
           tooltip: {
             callbacks: {
               title: (items) => `${slots[items[0].dataIndex].hora} · ${NIVEL_TEXTO[slots[items[0].dataIndex].nivel]}`,
-              label: (item) => {
-                const s = slots[item.dataIndex];
+              label: (item) => `${item.dataset.label}: ${fmt.format(item.raw)}`,
+              footer: (items) => {
+                const s = slots[items[0].dataIndex];
                 return [
-                  `${fmt.format(s.presion)} pasajeros en la carretera`,
-                  `${s.llegadas} llegadas y ${s.salidas} salidas programadas`,
-                  `${fmt.format(s.pasajeros)} pasajeros en esos vuelos`,
+                  `Total en la carretera: ${fmt.format(s.presion)} pasajeros`,
+                  `${s.llegadas} llegadas y ${s.salidas} salidas programadas a esta hora`,
                 ];
               },
             },
           },
         },
         scales: {
-          x: { grid: { display: false }, title: { display: true, text: 'Hora' } },
-          y: { beginAtZero: true, ticks: { callback: (v) => fmt.format(v) }, title: { display: true, text: 'Pasajeros' } },
+          x: { stacked: true, grid: { display: false }, ticks: { padding: ALTO_TIRA + 6 }, title: { display: true, text: 'Hora' } },
+          y: { stacked: true, beginAtZero: true, ticks: { callback: (v) => fmt.format(v) }, title: { display: true, text: 'Pasajeros en la carretera' } },
         },
         onClick: (_evt, elementos) => {
           if (!elementos.length) return;

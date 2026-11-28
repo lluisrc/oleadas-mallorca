@@ -30,12 +30,17 @@
     <div class="rejilla">
       <section class="bloque bloque-grafico" aria-labelledby="titulo-grafico">
         <h2 id="titulo-grafico">Próximas 24 horas en el acceso al aeropuerto</h2>
-        <p class="ayuda">Pasajeros que estarán en la carretera cada hora: los que acaban de aterrizar y los que van a coger un vuelo. Toca una barra para verla en el mapa.</p>
-        <div class="grafico-caja"><canvas id="grafico" aria-label="Presión turística por hora"></canvas></div>
+        <p class="ayuda">Cuentan las dos direcciones: quien sale en avión va hacia el aeropuerto unas 2 h antes del vuelo, y quien aterriza sale unos 45 min después. Toca una barra para verla en el mapa.</p>
+        <div class="grafico-caja"><canvas id="grafico" aria-label="Pasajeros en la carretera por hora, separados en salidas y llegadas"></canvas></div>
+        <ul class="leyenda" aria-label="Sentidos">
+          <li><span class="cuadro salidas"></span>Van al aeropuerto (salidas)</li>
+          <li><span class="cuadro llegadas"></span>Salen del aeropuerto (llegadas)</li>
+        </ul>
         <ul class="leyenda" aria-label="Niveles">
-          <li><span class="punto verde"></span>Tráfico normal</li>
-          <li><span class="punto ambar"></span>Cargado</li>
-          <li><span class="punto rojo"></span>Muy cargado</li>
+          <li class="leyenda-titulo">Tira de color:</li>
+          <li><span class="punto verde"></span>tráfico normal</li>
+          <li><span class="punto ambar"></span>cargado</li>
+          <li><span class="punto rojo"></span>muy cargado</li>
         </ul>
       </section>
 
