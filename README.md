@@ -1,51 +1,76 @@
 # Oleadas Mallorca
 
-Avisa a los residentes de Mallorca de cuándo llegan y salen las oleadas de turistas por el aeropuerto de Palma (PMI), y de qué vías se cargan por ello: el acceso al aeropuerto, la Ma-19 y la Vía de Cintura (Ma-20).
+**Qué es:** una web que avisa a los residentes de Mallorca de a qué horas los vuelos del aeropuerto de Palma van a llenar la Ma-19, la Vía de Cintura y el acceso al aeropuerto.
 
-Para cada una de las próximas 24 horas, la app estima cuántos pasajeros estarán en la carretera:
+![Vista Hoy](docs/capturas/vista-hoy.jpg)
 
-- los que acaban de aterrizar (unos 45 minutos después de que el avión toque tierra);
-- los que van a coger un vuelo (unas 2 horas antes del despegue).
+## 1. A quién ayudamos
 
-Compara esa cifra con el resto del año y la clasifica como verde, ámbar o rojo.
+A Marta, enfermera que vive en Llucmajor y trabaja en Son Espases. Cada día cruza la Ma-19 y la Vía de Cintura (Ma-20), justo por delante del aeropuerto de Palma.
 
-> **Atención:** por ahora la app funciona con un **perfil de ejemplo**. Es un perfil horario sintético, escalado con los pasajeros mensuales reales que publica AENA. Los vuelos hora a hora **no son datos reales**, y la web lo indica en el pie de página.
+## 2. Qué problema tiene
 
-## Uso
+No sabe cuándo coinciden las oleadas de turistas que llegan y salen de PMI con su trayecto. Se mete en atascos que se podían prever.
+
+## 3. Qué hemos construido y cómo se usa
+
+Una app web (Node.js + Express, HTML y JS sin framework, Chart.js y Leaflet):
+
+- **Panel de aviso** (estilo cartel de autopista), por ejemplo: *"Hoy 12–15 h: 29 llegadas y 27 salidas, ~8.500 pasajeros → acceso al aeropuerto, Ma-19 y Vía de Cintura cargados."*
+- **Gráfico de las próximas 24 horas** con los pasajeros que estarán en la carretera, separados en dos sentidos:
+  - **van al aeropuerto (salidas):** el turista que vuelve a casa o el mallorquín que sale de viaje, que están en la carretera unas **2 h antes** del vuelo;
+  - **salen del aeropuerto (llegadas):** en la carretera unos **45 min después** de aterrizar.
+
+  Una tira de color bajo cada hora marca el nivel: verde (normal), ámbar (cargado) o rojo (muy cargado).
+- **Mapa** del aeropuerto, la Ma-19 y la Vía de Cintura, que se colorea según la hora que toques en el gráfico.
+- **Histórico real de AENA** con los pasajeros mensuales de PMI desde enero de 2019 hasta octubre de 2026 (94 meses, en `data/aena-history.json`), disponible en la API `GET /api/historico`.
+
+Cómo calcula el nivel:
+
+1. Plazas del avión × ocupación del 85 % = pasajeros de cada vuelo.
+2. Esos pasajeros se colocan en la hora en que estarán en la carretera, con el desfase de salidas o de llegadas.
+3. La cifra de cada hora se compara con todas las horas del año: hasta el percentil 50 es verde, del 50 al 85 es ámbar y por encima del 85 es rojo.
+
+## 4. Qué mejora (con cifras)
+
+- **Tiempo:** hoy (28 de noviembre), entre las 12 y las 13 h habrá unos **3.000 pasajeros** en la carretera del aeropuerto; a la 01 h, menos de 100. Si Marta adelanta o retrasa su salida unas horas, esquiva el pico. Lo ve en un vistazo, sin tener que consultar los vuelos.
+- **Planificación en el año:** según AENA, PMI pasa de **0,88 M de pasajeros en enero** a **4,81 M en agosto de 2026** (5,5 veces más). Los 12 últimos meses suman **34,5 M**, un **16 % más que en 2019**. La presión sobre la carretera no es constante, y la app dice cuándo se concentra.
+
+## 5. Qué es simulado o aún no funciona
+
+- **Vuelos hora a hora:** son un **perfil de ejemplo sintético**, una forma diaria típica escalada con los pasajeros reales de cada mes de AENA. No son vuelos reales, y la web lo indica en el pie de página. El cliente para vuelos programados reales (AeroDataBox) y el histórico de OpenSky están previstos, pero sin conectar, porque necesitan claves.
+- **Pasajeros mensuales:** son **reales** (AENA, informes mensuales oficiales). Los de 2019–2025 son definitivos y los de 2026, provisionales.
+- **Desfases y ocupación** (45 min, 2 h y 85 %): son estimaciones. Todavía no se han contrastado con los aforos de tráfico del Consell.
+- **Pestaña "Año"** (gráfica de evolución 2019–2026, temporadas y mapa de calor): **en construcción**. Los datos y la API ya existen (`/api/historico` y `/api/anual`), pero falta la interfaz.
+- **Capa del resto de la isla** (Alcúdia, Calvià…): no implementada.
+
+## 6. Cómo probarlo
 
 Necesitas Node.js 22 o superior.
 
-```powershell
+```bash
 npm install
-```
-
-```powershell
 npm start
 ```
 
-Abre http://localhost:3000.
+Abre http://localhost:3000. No hace falta ninguna clave ni conexión a APIs de vuelos.
 
-```powershell
+Para ejecutar las pruebas (37):
+
+```bash
 npm test
 ```
 
-Para regenerar `data/hourly-profile.json` después de cambiar `data/aena-monthly.json` o `data/daily-shape.json`:
-
-```powershell
-npm run build:profile
-```
-
-No hace falta ninguna clave. Las variables de `.env.example` quedan reservadas para conectar más adelante AeroDataBox y OpenSky.
+Captura de la vista Hoy: `docs/capturas/vista-hoy.jpg` (arriba).
 
 ## Estructura
 
 | Ruta | Qué contiene |
 |---|---|
-| `server.js` | Arranque: carga los datos, calcula los umbrales y sirve la app |
+| `server.js` | Arranque |
 | `src/model.js` | Cálculo: vuelos → pasajeros → presión → nivel y aviso |
-| `src/app.js` | API (`/api/hoy`, `/api/zonas?hora=`) y archivos estáticos |
-| `src/sampleProfile.js` | Construcción del perfil de ejemplo |
-| `data/` | Pasajeros de AENA, plazas por avión, zonas y contorno de la isla |
-| `public/` | La web (HTML, JS y CSS, sin framework) |
-
-Diseño completo: `docs/superpowers/specs/2026-11-28-oleadas-turistas-mallorca-design.md`.
+| `src/history.js` | Resumen del histórico de AENA |
+| `src/app.js` | API (`/api/hoy`, `/api/zonas`, `/api/historico`, `/api/anual`) |
+| `data/` | Histórico de AENA, plazas por avión, zonas y perfil de ejemplo |
+| `public/` | La web |
+| `docs/` | Diseño y planes |
