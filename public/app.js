@@ -29,15 +29,15 @@
   // ---------- Mapa ----------
   function crearMapa(contorno) {
     mapa = L.map('mapa', { scrollWheelZoom: false, attributionControl: true }).setView([39.6, 2.9], 9);
-    // El contorno simplificado de la isla solo hace falta sin conexión:
-    // si las teselas cargan, se quita para que no tape la costa real.
+    // El contorno simplificado de la isla solo hace falta sin conexión: se quita con la
+    // primera tesela que carga bien ('tileload'). Ojo: 'load' también salta si todas fallan.
     const capaContorno = L.geoJSON(contorno, {
       style: { color: '#7f97a8', weight: 1.5, fillColor: '#f6f1e4', fillOpacity: 1 },
       interactive: false,
     }).addTo(mapa);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 18, opacity: 0.6, attribution: '© OpenStreetMap',
-    }).once('load', () => capaContorno.remove()).addTo(mapa);
+    }).once('tileload', () => capaContorno.remove()).addTo(mapa);
   }
 
   function pintarZonas(zonas) {

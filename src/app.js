@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { buildToday, buildZonas } from './model.js';
 
 const root = (rel) => fileURLToPath(new URL(`../${rel}`, import.meta.url));
-const HORA_INVALIDA = 'Parámetro "hora" inválido: usa una fecha ISO 8601';
+const HORA_INVALIDA = 'Parámetro "hora" inválido: usa una fecha ISO 8601 con zona horaria, por ejemplo 2026-08-15T10:00:00Z';
+// Año de 4 cifras y zona horaria explícita: evita fechas ambiguas o fuera del rango de Date.
+const ISO_CON_ZONA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
 export function createApp({ profile, seats, zones, config, thresholds, now = () => Date.now(), getLiveFlights = async () => null }) {
   const app = express();
@@ -22,7 +24,7 @@ export function createApp({ profile, seats, zones, config, thresholds, now = () 
 
   app.get('/api/zonas', (req, res) => {
     const { hora } = req.query;
-    const horaMs = typeof hora === 'string' && hora !== '' ? Date.parse(hora) : NaN;
+    const horaMs = typeof hora === 'string' && ISO_CON_ZONA.test(hora) ? Date.parse(hora) : NaN;
     if (Number.isNaN(horaMs)) return res.status(400).json({ error: HORA_INVALIDA });
     res.json(buildZonas({ horaMs, profile, zones, ctx }));
   });

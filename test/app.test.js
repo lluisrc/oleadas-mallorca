@@ -19,7 +19,7 @@ test('GET /api/zonas con hora válida', async () => {
   const b = await (await fetch(`${base}/api/zonas?hora=2026-08-15T10:00:00Z`)).json();
   assert.ok(b.length >= 3); assert.ok(b.every(z => z.tipo === 'A' && ['verde','ambar','rojo'].includes(z.nivel)));
 });
-for (const q of ['', '?hora=', '?hora=mañana']) test(`GET /api/zonas${q} → 400`, async () => {
+for (const q of ['', '?hora=', '?hora=mañana', '?hora=1', '?hora=2026', '?hora=hola%203', '?hora=%2B275760-09-13T00:00:00Z', '?hora=-271821-04-20T00:00:00Z']) test(`GET /api/zonas${q} → 400`, async () => {
   const r = await fetch(`${base}/api/zonas${q}`); assert.equal(r.status, 400); assert.ok((await r.json()).error);
 });
 test('librerías servidas en local', async () => {
