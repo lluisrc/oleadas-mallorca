@@ -57,3 +57,116 @@ export function profileToFlights(profile, fromMs, toMs, timeZone) {
   }
   return flights;
 }
+
+const floorHour = (ms) => Math.floor(ms / HOUR_MS) * HOUR_MS;
+
+/** Acumula, sin redondear, llegadas/salidas/pasajeros por hora programada y presión por hora desplazada. */
+function accumulate(flights, startMs, count, ctx) {
+  const { config } = ctx;
+  const acc = Array.from({ length: count }, () => ({ llegadas: 0, salidas: 0, pasajeros: 0, presion: 0 }));
+  const slotOf = (ms) => Math.floor((ms - startMs) / HOUR_MS);
+  for (const f of flights) {
+    const isArr = f.direction === 'arr';
+    const pax = passengers(f, ctx);
+    const scheduled = acc[slotOf(f.timeMs)];
+    if (scheduled) {
+      scheduled[isArr ? 'llegadas' : 'salidas'] += f.weight ?? 1;
+      scheduled.pasajeros += pax;
+    }
+    const shiftMin = isArr ? config.arrivalShiftMin : config.departureShiftMin;
+    const road = acc[slotOf(f.timeMs + shiftMin * 60e3)];
+    if (road) road.presion += pax;
+  }
+  return acc;
+}
+
+/** Interpolación lineal sobre los valores ordenados, en i = p·(n−1). */
+export function percentile(values, p) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const i = p * (sorted.length - 1);
+  const lo = Math.floor(i);
+  const hi = Math.ceil(i);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
+}
+
+export function levelFor(presion, thresholds) {
+  if (presion < thresholds.ambar) return 'verde';
+  if (presion < thresholds.rojo) return 'ambar';
+  return 'rojo';
+}
+
+/** Franjas de 1 h desde startMs. Sin ctx.thresholds el nivel es 'verde'. */
+export function buildSlots(flights, startMs, count, ctx) {
+  return accumulate(flights, startMs, count, ctx).map((a, i) => {
+    const inicioMs = startMs + i * HOUR_MS;
+    return {
+      inicio: new Date(inicioMs).toISOString(),
+      hora: localParts(inicioMs, ctx.config.timeZone).label,
+      llegadas: Math.round(a.llegadas),
+      salidas: Math.round(a.salidas),
+      pasajeros: Math.round(a.pasajeros),
+      presion: Math.round(a.presion),
+      nivel: ctx.thresholds ? levelFor(a.presion, ctx.thresholds) : 'verde',
+    };
+  });
+}
+
+/** Umbrales ámbar/rojo: percentiles de la presión horaria de todo un año del perfil. */
+export function computeThresholds(profile, year, ctx) {
+  const { config } = ctx;
+  // El 1 de enero, Madrid siempre está en UTC+1.
+  const startMs = Date.parse(`${year}-01-01T00:00:00+01:00`);
+  const endMs = Date.parse(`${year + 1}-01-01T00:00:00+01:00`);
+  const flights = profileToFlights(profile, startMs - 3 * HOUR_MS, endMs + 3 * HOUR_MS, config.timeZone);
+  const presiones = accumulate(flights, startMs, (endMs - startMs) / HOUR_MS, ctx).map((a) => a.presion);
+  return {
+    ambar: percentile(presiones, config.thresholds.ambar),
+    rojo: percentile(presiones, config.thresholds.rojo),
+  };
+}
+
+const AVISO_TRANQUILO = 'Próximas 24 h sin oleadas importantes: tráfico normal hacia el aeropuerto.';
+const sameLocalDay = (a, b) => a.year === b.year && a.month === b.month && a.day === b.day;
+
+/** Aviso en texto a partir del primer grupo de franjas rojas (o, si no hay, ámbar). */
+export function buildAviso(slots, nowMs, timeZone) {
+  let first = slots.findIndex((s) => s.nivel === 'rojo');
+  if (first === -1) first = slots.findIndex((s) => s.nivel === 'ambar');
+  if (first === -1) return AVISO_TRANQUILO;
+
+  const nivel = slots[first].nivel;
+  let last = first;
+  while (last + 1 < slots.length && slots[last + 1].nivel === nivel) last++;
+  const group = slots.slice(first, last + 1);
+  const total = (key) => group.reduce((s, x) => s + x[key], 0);
+
+  const startParts = localParts(Date.parse(slots[first].inicio), timeZone);
+  const endHour = (localParts(Date.parse(slots[last].inicio), timeZone).hour + 1) % 24;
+  const dia = sameLocalDay(startParts, localParts(nowMs, timeZone)) ? 'Hoy' : 'Mañana';
+  const pax = (Math.round(total('pasajeros') / 100) * 100).toLocaleString('es-ES', { useGrouping: 'always' });
+  const carga = nivel === 'rojo' ? 'muy cargados' : 'cargados';
+  return `${dia} ${startParts.hour}–${endHour} h: ${total('llegadas')} llegadas y ${total('salidas')} salidas, ` +
+    `~${pax} pasajeros → acceso al aeropuerto, Ma-19 y Vía de Cintura ${carga}.`;
+}
+
+/** Respuesta de /api/hoy: 24 franjas desde la hora actual, aviso y fuente de los datos. */
+export function buildToday({ nowMs, liveFlights, profile, ctx }) {
+  const { config } = ctx;
+  const startMs = floorHour(nowMs);
+  const flights = liveFlights ?? profileToFlights(profile, startMs - 3 * HOUR_MS, startMs + 27 * HOUR_MS, config.timeZone);
+  const slots = buildSlots(flights, startMs, config.slotCount, ctx);
+  return {
+    generado: new Date(nowMs).toISOString(),
+    fuente: liveFlights ? 'vuelos programados' : profile.source,
+    slots,
+    aviso: buildAviso(slots, nowMs, config.timeZone),
+  };
+}
+
+/** Respuesta de /api/zonas: cada zona con el nivel de la franja que contiene horaMs. */
+export function buildZonas({ horaMs, profile, zones, ctx }) {
+  const startMs = floorHour(horaMs);
+  const flights = profileToFlights(profile, startMs - 3 * HOUR_MS, startMs + 4 * HOUR_MS, ctx.config.timeZone);
+  const [slot] = buildSlots(flights, startMs, 1, ctx);
+  return zones.map((z) => ({ ...z, nivel: slot.nivel }));
+}
