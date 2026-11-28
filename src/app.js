@@ -1,16 +1,31 @@
 // Aplicación Express: API JSON + web estática + librerías servidas en local.
 import express from 'express';
 import { fileURLToPath } from 'node:url';
-import { buildToday, buildZonas } from './model.js';
+import { buildAnual, buildToday, buildZonas, localParts } from './model.js';
+import { summarizeHistory } from './history.js';
 
 const root = (rel) => fileURLToPath(new URL(`../${rel}`, import.meta.url));
 const HORA_INVALIDA = 'Parámetro "hora" inválido: usa una fecha ISO 8601 con zona horaria, por ejemplo 2026-08-15T10:00:00Z';
 // Año de 4 cifras y zona horaria explícita: evita fechas ambiguas o fuera del rango de Date.
 const ISO_CON_ZONA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
-export function createApp({ profile, seats, zones, config, thresholds, now = () => Date.now(), getLiveFlights = async () => null }) {
+export function createApp({ profile, seats, zones, history, config, thresholds, now = () => Date.now(), getLiveFlights = async () => null }) {
   const app = express();
   const ctx = { seats, config, thresholds };
+
+  // Datos que no cambian mientras el servidor está en marcha: se calculan la primera vez que se piden.
+  let historico = null;
+  let anual = null;
+
+  app.get('/api/historico', (_req, res) => {
+    historico ??= { fuente: history.fuente, meses: history.meses, resumen: summarizeHistory(history.meses) };
+    res.json(historico);
+  });
+
+  app.get('/api/anual', (_req, res) => {
+    anual ??= { fuente: profile.source, ...buildAnual(profile, localParts(now(), config.timeZone).year, ctx) };
+    res.json(anual);
+  });
 
   app.get('/api/hoy', async (_req, res) => {
     let liveFlights = null;

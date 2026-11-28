@@ -4,7 +4,7 @@ import { createApp } from '../src/app.js'; import { config } from '../src/config
 const j = p => JSON.parse(readFileSync(new URL(`../data/${p}`, import.meta.url)));
 let server, base;
 before(async () => {
-  const app = createApp({ profile: j('hourly-profile.json'), seats: j('aircraft-seats.json'), zones: j('zones.json'),
+  const app = createApp({ profile: j('hourly-profile.json'), seats: j('aircraft-seats.json'), zones: j('zones.json'), history: j('aena-history.json'),
     config, thresholds: { ambar: 1000, rojo: 3000 }, now: () => Date.parse('2026-08-15T08:00:00Z') });
   server = app.listen(0); base = `http://localhost:${server.address().port}`;
 });
@@ -25,4 +25,13 @@ for (const q of ['', '?hora=', '?hora=mañana', '?hora=1', '?hora=2026', '?hora=
 test('librerías servidas en local', async () => {
   assert.equal((await fetch(`${base}/vendor/leaflet/leaflet.js`)).status, 200);
   assert.equal((await fetch(`${base}/vendor/chart.js/chart.umd.js`)).status, 200);
+});
+
+test('GET /api/historico', async () => {
+  const b = await (await fetch(`${base}/api/historico`)).json();
+  assert.equal(b.meses.length, 94); assert.equal(b.resumen.record.month, 8); assert.ok(b.fuente.includes('AENA'));
+});
+test('GET /api/anual', async () => {
+  const b = await (await fetch(`${base}/api/anual`)).json();
+  assert.equal(b.meses.length, 12); assert.equal(b.meses[0].horas.length, 24); assert.equal(b.fuente, 'perfil de ejemplo');
 });

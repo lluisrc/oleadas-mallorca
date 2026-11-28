@@ -10,9 +10,10 @@ const readJson = (name) => JSON.parse(readFileSync(new URL(`./data/${name}`, imp
 const profile = readJson('hourly-profile.json');
 const seats = readJson('aircraft-seats.json');
 const zones = readJson('zones.json');
+const history = readJson('aena-history.json');
 const thresholds = computeThresholds(profile, new Date().getFullYear(), { seats, config });
 
 const port = Number(process.env.PORT) || 3000;
-createApp({ profile, seats, zones, config, thresholds }).listen(port, () => {
+createApp({ profile, seats, zones, history, config, thresholds }).listen(port, () => {
   console.log(`Oleadas: http://localhost:${port}`);
 });
