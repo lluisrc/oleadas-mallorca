@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oleadas · Mallorca</title>
+  <meta name="description" content="Cuándo llegan y salen las oleadas de turistas por el aeropuerto de Palma y qué vías se cargan.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@600&display=swap">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="barra-interior">
+      <h1 class="marca">Oleadas <span class="marca-isla">Mallorca</span></h1>
+      <nav class="pestanas" aria-label="Vistas">
+        <button class="pestana activa" aria-current="page">Hoy</button>
+        <button class="pestana" disabled title="Próximamente">Año <small>próximamente</small></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="contenido">
+    <section class="panel" aria-live="polite" aria-label="Aviso de las próximas 24 horas">
+      <p id="aviso" class="panel-texto">Cargando previsión…</p>
+    </section>
+
+    <div class="rejilla">
+      <section class="bloque bloque-grafico" aria-labelledby="titulo-grafico">
+        <h2 id="titulo-grafico">Próximas 24 horas en el acceso al aeropuerto</h2>
+        <p class="ayuda">Pasajeros que estarán en la carretera cada hora: los que acaban de aterrizar y los que van a coger un vuelo. Toca una barra para verla en el mapa.</p>
+        <div class="grafico-caja"><canvas id="grafico" aria-label="Presión turística por hora"></canvas></div>
+        <ul class="leyenda" aria-label="Niveles">
+          <li><span class="punto verde"></span>Tráfico normal</li>
+          <li><span class="punto ambar"></span>Cargado</li>
+          <li><span class="punto rojo"></span>Muy cargado</li>
+        </ul>
+      </section>
+
+      <section class="bloque bloque-mapa" aria-labelledby="titulo-mapa">
+        <h2 id="titulo-mapa">Núcleo PMI–Palma a las <span id="hora-mapa">--:--</span></h2>
+        <p class="ayuda">Núcleo PMI–Palma · estimación basada en vuelos</p>
+        <div id="mapa" class="mapa" role="region" aria-label="Mapa de Mallorca con el aeropuerto, la Ma-19 y la Vía de Cintura"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <p id="fuente">Fuente: —</p>
+    <p id="nota-datos" hidden>Datos de pasajeros: AENA. Perfil horario sintético.</p>
+  </footer>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/vendor/chart.js/chart.umd.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

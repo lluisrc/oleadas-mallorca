@@ -1,0 +1,94 @@
+:root {
+  --cielo: #eef3f6;        /* fondo: cielo claro de invierno */
+  --autopista: #1f4e9c;    /* azul de las señales de autopista */
+  --tinta: #1b2430;
+  --tinta-suave: #4d5b6b;
+  --panel: #1a1d1f;        /* panel de mensaje variable */
+  --led: #ffb000;          /* texto ámbar del panel */
+  --verde: #2e9e5b;
+  --ambar: #e0a100;
+  --rojo: #d64541;
+  --borde: #cfdae2;
+  --blanco: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--cielo);
+  color: var(--tinta);
+  font-family: 'Overpass', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Barra superior con el azul de autopista */
+.barra { background: var(--autopista); color: var(--blanco); }
+.barra-interior {
+  max-width: 72rem; margin: 0 auto; padding: 0.75rem 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.marca { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.01em; }
+.marca-isla { font-weight: 400; }
+.pestanas { display: flex; gap: 0.25rem; }
+.pestana {
+  font: inherit; font-weight: 600; color: var(--blanco); background: transparent;
+  border: 2px solid transparent; border-radius: 0.4rem; padding: 0.3rem 0.9rem; cursor: pointer;
+}
+.pestana.activa { border-color: var(--blanco); }
+.pestana:disabled { opacity: 0.6; cursor: default; }
+.pestana small { font-weight: 400; font-size: 0.75rem; }
+.pestana:focus-visible, button:focus-visible { outline: 3px solid var(--led); outline-offset: 2px; }
+
+.contenido { max-width: 72rem; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
+
+/* El panel de mensaje variable: el único elemento llamativo */
+.panel {
+  background: var(--panel);
+  border: 6px solid #3a3f43;
+  border-radius: 0.5rem;
+  padding: 1.1rem 1.4rem;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+.panel-texto {
+  margin: 0; max-width: 60ch;
+  color: var(--led);
+  font-family: 'Overpass Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-weight: 600; font-size: clamp(1.05rem, 2.4vw, 1.45rem); line-height: 1.45;
+  text-shadow: 0 0 6px rgba(255, 176, 0, 0.45);
+}
+.panel.error .panel-texto { color: #ff7a6e; text-shadow: none; }
+
+.rejilla {
+  display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1.25rem; margin-top: 1.25rem;
+}
+.bloque {
+  background: var(--blanco); border: 1px solid var(--borde); border-radius: 0.5rem;
+  padding: 1rem 1.1rem 1.1rem; min-width: 0;
+}
+.bloque h2 { margin: 0; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
+.ayuda { margin: 0.25rem 0 0.75rem; color: var(--tinta-suave); font-size: 0.9rem; max-width: 60ch; }
+
+.grafico-caja { position: relative; height: 18rem; }
+
+.leyenda { list-style: none; margin: 0.75rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: 0.9rem; }
+.punto { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; margin-right: 0.4rem; vertical-align: -0.05rem; }
+.punto.verde { background: var(--verde); }
+.punto.ambar { background: var(--ambar); }
+.punto.rojo { background: var(--rojo); }
+
+.mapa { height: 22rem; border-radius: 0.35rem; background: #dbe7ee; }
+.leaflet-container { font-family: inherit; }
+
+.pie { max-width: 72rem; margin: 0 auto; padding: 0 1rem 2rem; color: var(--tinta-suave); font-size: 0.85rem; }
+.pie p { margin: 0.15rem 0; }
+
+@media (max-width: 700px) {
+  .rejilla { grid-template-columns: minmax(0, 1fr); }
+  .grafico-caja { height: 15rem; }
+  .mapa { height: 18rem; }
+  .panel { padding: 0.9rem 1rem; border-width: 4px; }
+}
