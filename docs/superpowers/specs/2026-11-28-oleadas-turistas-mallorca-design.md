@@ -211,3 +211,67 @@ Dependencias: `express`, `dotenv`. Leaflet y Chart.js se cargan desde un CDN con
 - Los polígonos o puntos de las zonas y los pesos exactos por municipio.
 - Los detalles visuales (colores, tipografía) dentro de lo descrito.
 - Si se consiguen aforos reales del Consell, cómo mostrar la comparación.
+
+---
+
+## 9. Fase 2 — Histórico 2019–2026 y llegadas/salidas visibles (añadido 2026-11-28)
+
+### 9.1 Intención
+
+El usuario lo va a **presentar** y quiere algo **visual y atractivo**:
+
+- ver cómo evoluciona la llegada de pasajeros a la isla con **histórico real** (2019–2026);
+- que se vea que cuentan **tanto las salidas como las llegadas**: el turista que vuelve a casa y el mallorquín que sale de viaje van hacia el aeropuerto unas 2 h antes del vuelo.
+
+El modelo ya cuenta ambas (sección 6.2); lo que falta es que se **vea**.
+
+### 9.2 Enfoques considerados
+
+| Enfoque | Ventaja | Inconveniente |
+|---|---|---|
+| **1. Pestaña "Año" en la app actual** *(elegido por el usuario)* | Reutiliza el servidor y Chart.js; la app sigue viva en la demo | — |
+| 2. Página aparte tipo "historia" con scroll | Muy vistosa | Más trabajo y duplica la app |
+| 3. Diapositivas con gráficas exportadas | Rápido | Sin app viva en la demo |
+
+### 9.3 Datos
+
+- `data/aena-history.json` contiene `{ fuente, meses: [{ year, month, pasajeros, estado: 'definitivo'|'provisional' }] }`, de 2019-01 a 2026-10 (94 meses).
+  - Fuente: AENA, informes mensuales de estadísticas (XLS), fila PALMA DE MALLORCA.
+  - 2019–2025 son datos definitivos y cuadran con los informes anuales de AENA. Enero–octubre de 2026 son provisionales.
+- Decisión del diseñador: `aena-monthly.json`, la base del perfil de ejemplo, pasa a generarse desde el histórico. Se toma el dato más reciente de cada mes, para que haya una sola fuente.
+
+### 9.4 Vista Hoy: llegadas y salidas separadas
+
+- Cada franja añade `presionSalidas` (gente que va al aeropuerto a coger un vuelo) y `presionLlegadas` (gente que sale del aeropuerto tras aterrizar). La suma es `presion`.
+- El gráfico pasa a barras **apiladas** con dos colores por sentido:
+  - "Van al aeropuerto (salidas)";
+  - "Salen del aeropuerto (llegadas)".
+- El nivel (verde, ámbar o rojo) se muestra como una tira de color bajo cada barra.
+
+### 9.5 Pestaña Año (de arriba abajo)
+
+1. **Evolución 2019–2026**:
+   - Un gráfico de área con los 94 meses. El tramo provisional de 2026 va en línea discontinua.
+   - Encima, tres datos en frases cortas, calculados por el servidor:
+     - récord mensual (agosto de 2026: 4,81 M);
+     - caída de la pandemia (abril de 2020 frente a abril de 2019: −99,6 %);
+     - últimos 12 meses frente a 2019.
+2. **Temporadas comparadas**:
+   - Una línea por año, de enero a diciembre.
+   - 2020 y 2021 van en gris atenuado, porque fueron los años de la pandemia.
+   - El año en curso va resaltado.
+3. **Mapa de calor mes × hora**:
+   - La presión media en carretera (llegadas + salidas desplazadas) por mes y hora local, calculada con el perfil.
+   - Escala de color secuencial y el nivel en el tooltip.
+   - Rótulo: "perfil horario de ejemplo".
+
+### 9.6 API
+
+- `GET /api/historico` devuelve `{ fuente, meses, resumen: { record, caidaPandemia, ultimos12VsReferencia, totalesAnuales: [{ year, pasajeros, completo }] } }`.
+- `GET /api/anual` devuelve `{ fuente, meses: [{ month, horas: [{ hora, presion, nivel }] ×24 }] }`. Es la media de cada mes y hora local de un año de referencia del perfil.
+
+### 9.7 No objetivos de esta fase
+
+- Histórico hora a hora real (requiere OpenSky).
+- Separar turistas de residentes (AENA no lo da).
+- La capa B.
